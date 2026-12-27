@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-Graph &amp; Equality Saturation Studio</title>
+  <link rel="stylesheet" href="css/eqsat.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>E-Graph EqSat Studio <span class="ref-badge">egg / egglog</span></h1>
+        <p class="subtitle">Superotimizacao por saturacao de igualdade, congruence closure e extracao otima por modelo de custo.</p>
+      </div>
+      <div class="status-pills">
+        <span id="status-pill" class="pill">AGUARDANDO</span>
+        <span id="nodes-pill" class="pill">0 e-classes · 0 e-nodes</span>
+      </div>
+    </header>
+
+    <section class="expr-bar" aria-label="Expressao alvo">
+      <div class="expr-row">
+        <input id="expr-input" class="expr-input" type="text" value="(a * 2) / 2" spellcheck="false" aria-label="Expressao infixa ou S-expr">
+        <button id="btn-run" class="primary" type="button">Saturar E-Graph</button>
+      </div>
+      <div id="presets-row" class="presets-row"></div>
+    </section>
+
+    <div id="notice-bar" class="notice-bar" role="status" aria-live="polite"></div>
+
+    <section class="compare-grid" aria-label="Resumo comparativo">
+      <div class="kpi-card">
+        <div class="kpi-label">AST Original</div>
+        <div id="kpi-orig-expr" class="kpi-value">-</div>
+        <div id="kpi-orig-cost" class="kpi-sub">custo 0</div>
+      </div>
+      <div class="kpi-card winner">
+        <div class="kpi-label">AST Otimizada Extraida</div>
+        <div id="kpi-opt-expr" class="kpi-value">-</div>
+        <div id="kpi-opt-cost" class="kpi-sub">custo 0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Economia de Custo</div>
+        <div id="kpi-savings" class="kpi-value">0%</div>
+        <div id="kpi-savings-sub" class="kpi-sub">iteracao 0 / 0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Atividade do E-Graph</div>
+        <div id="kpi-graph-stats" class="kpi-value">0 merges · 0 folds</div>
+        <div id="kpi-graph-sub" class="kpi-sub">0 rebuilds</div>
+      </div>
+    </section>
+
+    <section class="main-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Grafo de Equivalencia (E-Graph SVG)</h2>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch eclass"></span>e-class</span>
+            <span class="legend-item"><span class="swatch optimal"></span>arvore otima</span>
+            <span class="legend-item"><span class="swatch folded"></span>const-fold</span>
+          </div>
+          <div class="stepper">
+            <button id="btn-iter-first" class="sm" type="button">|&lt;</button>
+            <button id="btn-iter-prev" class="sm" type="button">&lt;</button>
+            <button id="btn-iter-play" class="sm" type="button">Play</button>
+            <button id="btn-iter-next" class="sm" type="button">&gt;</button>
+            <button id="btn-iter-last" class="sm" type="button">&gt;|</button>
+            <span id="iter-label" class="iter-label">Iter 0 / 0</span>
+          </div>
+        </div>
+        <div id="svg-viewport" class="svg-viewport"></div>
+        <div id="graph-inspector" class="graph-inspector">Clique em uma e-class para inspecionar e-nodes, constante analisada e custo local.</div>
+      </div>
+
+      <aside class="side-stack">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Conjuntos de Regras</h2>
+            <span class="panel-meta">e-matching + rebuild</span>
+          </div>
+          <div class="side-body">
+            <label class="check-row">
+              <input id="chk-arithmetic" type="checkbox" checked>
+              <span>
+                <span class="check-title">Algebra Aritmetica</span><br>
+                <span class="check-sub">identidades, cancelamento (/ (* a b) b), fatoracao, comut./assoc.</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="chk-bithacks" type="checkbox" checked>
+              <span>
+                <span class="check-title">Bit-Hacks &amp; Forca de Operador</span><br>
+                <span class="check-sub">x*2^k =&gt; x&lt;&lt;k, x^x =&gt; 0, x&amp;x =&gt; x, x&amp;~x =&gt; 0</span>
+              </span>
+            </label>
+            <label class="check-row">
+              <input id="chk-boolean" type="checkbox">
+              <span>
+                <span class="check-title">Logica Booleana</span><br>
+                <span class="check-sub">De Morgan, absorcao, dupla negacao, leis de identidade</span>
+              </span>
+            </label>
+            <div class="limits-grid">
+              <label class="field-label">Max iteracoes
+                <input id="max-iter" class="num-input" type="number" min="1" max="24" value="8">
+              </label>
+              <label class="field-label">Max e-nodes
+                <input id="max-nodes" class="num-input" type="number" min="20" max="800" value="220">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Modelo de Custo (Extracao Live)</h2>
+            <span class="panel-meta">ponto fixo</span>
+          </div>
+          <div class="side-body">
+            <div class="cost-grid">
+              <label class="field-label">div (/)
+                <input id="cost-div" class="num-input" type="number" min="0" value="10">
+              </label>
+              <label class="field-label">mul (*)
+                <input id="cost-mul" class="num-input" type="number" min="0" value="4">
+              </label>
+              <label class="field-label">shift
+                <input id="cost-shift" class="num-input" type="number" min="0" value="1">
+              </label>
+              <label class="field-label">add/sub
+                <input id="cost-add" class="num-input" type="number" min="0" value="1">
+              </label>
+              <label class="field-label">bitwise
+                <input id="cost-bitwise" class="num-input" type="number" min="0" value="1">
+              </label>
+              <label class="field-label">bool
+                <input id="cost-bool" class="num-input" type="number" min="0" value="1">
+              </label>
+              <label class="field-label">const
+                <input id="cost-const" class="num-input" type="number" min="0" value="0">
+              </label>
+              <label class="field-label">var
+                <input id="cost-var" class="num-input" type="number" min="0" value="0">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Regras Customizadas</h2>
+            <span class="panel-meta">lhs =&gt; rhs ou &lt;=&gt;</span>
+          </div>
+          <div class="side-body">
+            <div class="custom-rule-row">
+              <input id="custom-rule-input" class="custom-rule-input" type="text" spellcheck="false" aria-label="Nova regra de reescrita">
+              <button id="btn-add-rule" class="sm" type="button">Adicionar</button>
+            </div>
+            <div class="check-sub">Exemplo: (+ ?x ?x) =&gt; (* ?x 2)</div>
+            <div id="custom-rule-chips" class="rule-chips"></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="bottom-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Comparativo AST Original vs Otimizada</h2>
+          <span class="panel-meta">infixa e S-expr</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Versao</th>
+              <th>Infixa</th>
+              <th>S-expr</th>
+              <th>Custo</th>
+              <th>Delta</th>
+            </tr>
+          </thead>
+          <tbody id="compare-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Historico por Iteracao</h2>
+          <span class="panel-meta">clique para inspecionar</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Iter</th>
+              <th>E-Classes</th>
+              <th>E-Nodes</th>
+              <th>Merges</th>
+              <th>Melhor AST</th>
+              <th>Custo</th>
+            </tr>
+          </thead>
+          <tbody id="iter-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="js/parser.js"></script>
+  <script src="js/egraph.js"></script>
+  <script src="js/extractor.js"></script>
+  <script src="js/rewrites.js"></script>
+  <script src="js/graph-svg.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
