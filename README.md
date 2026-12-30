@@ -1,5 +1,7 @@
 # egraph-eqsat-studio
 
+[![CI](https://github.com/C12V/egraph-eqsat-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/C12V/egraph-eqsat-studio/actions/workflows/ci.yml)
+
 Bancada interativa no navegador para E-Graphs e Equality Saturation no estilo `egg` / `egglog`.
 
 ## Motivacao e phase-ordering
